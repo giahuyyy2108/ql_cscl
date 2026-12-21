@@ -1,0 +1,4 @@
+/var/sso-secrets/
+/var/sso-tokens/
+/var/sso-permission-sync.lock
+/conf/env.php

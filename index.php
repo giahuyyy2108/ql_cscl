@@ -6,6 +6,14 @@ date_default_timezone_set('Asia/Saigon');
 set_time_limit(300);
 include("conf/config.php");
 
+// Keep the URL prefix consistent with the case-sensitive SSO session cookie path.
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/ql_cscl/';
+$canonicalUri = preg_replace('~^/ql_cscl(?=/|$)~i', '/ql_cscl', $requestUri, 1);
+if ($canonicalUri !== null && $canonicalUri !== $requestUri) {
+	header('Location: ' . $canonicalUri, true, 302);
+	exit;
+}
+
 include("web_src/common/Request.php");
 include("web_src/common/mysql.php");
 include("web_src/common/Util.php");
@@ -20,6 +28,16 @@ $util = new Util;
 
 // kiem tra login
 session_name("sAdminID");
+$ssoConfig = require __DIR__ . '/conf/sso.php';
+$sessionLifetime = (int)$ssoConfig['session_lifetime'];
+ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
+session_set_cookie_params([
+	'lifetime' => $sessionLifetime,
+	'path' => $ssoConfig['cookie_path'],
+	'secure' => strtolower((string)parse_url(_DEFAULT_URL_, PHP_URL_SCHEME)) === 'https',
+	'httponly' => true,
+	'samesite' => 'Lax',
+]);
 session_start();
 /*
 $now = time();
@@ -51,7 +69,7 @@ if ( !isset($_SESSION["sUserName"]) ){
 }
 
 // lay ma yeu cau
-$handle_url = $_GET['handle_url'];
+$handle_url = $_GET['handle_url'] ?? '';
 
 //echo 3;	
 // khoi tao lop xu ly
@@ -60,12 +78,36 @@ if($handle_url == ""){
 }
 
 $listHandle = explode("/",$handle_url);
+$listHandle[1] = $listHandle[1] ?? '';
 
 // Chi cho phep API doc ct_chiso vuot qua chuyen huong login.
 // Endpoint nay tu xac thuc bang API key truoc khi truy van du lieu.
 $isCtChiSoApi = $listHandle[0] === 'api'
 	&& isset($listHandle[1]) && $listHandle[1] === 'getCtChiSo'
 	&& (count($listHandle) === 2 || (count($listHandle) === 3 && $listHandle[2] === ''));
+
+// Refresh SSO identity and local permissions without redirecting API requests.
+if (!empty($_SESSION['sUserLogin']) && !$isCtChiSoApi &&
+	!($listHandle[0] === 'login' && in_array($listHandle[1] ?? '', ['logout', 'changePass', 'savePass'], true))) {
+	try {
+		require_once __DIR__ . '/vendor/autoload.php';
+		require_once __DIR__ . '/web_src/sso/SsoSession.php';
+		\App\SSO\SsoSession::refresh(new \App\SSO\SsoClient($ssoConfig));
+	} catch (Throwable $exception) {
+		error_log('QL CSCL SSO refresh failed: ' . get_class($exception)
+			. ' [' . $exception->getCode() . '] ' . $exception->getMessage());
+		\App\SSO\SsoSession::clear();
+		ob_end_clean();
+		http_response_code($exception instanceof DomainException ? 403 : 503);
+		if (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest') {
+			header('Content-Type: application/json; charset=utf-8');
+			echo json_encode(['error' => 'Phiên SSO không còn hợp lệ.']);
+		} else {
+			include $exception instanceof DomainException ? 'www/admin/ssoAccessDenied.htm' : 'www/admin/ssoUnavailable.htm';
+		}
+		exit;
+	}
+}
 
 if($listHandle[0] == "refreshSession"){
 	//echo("refreshSession");
