@@ -15,6 +15,7 @@ class loginAction
             header('Location: ' . _DEFAULT_URL_, true, 302);
             exit;
         } catch (DomainException $exception) {
+            error_log('QL CSCL SSO access denied: ' . $exception->getMessage());
             http_response_code(403);
             include 'www/admin/ssoAccessDenied.htm';
             return null;

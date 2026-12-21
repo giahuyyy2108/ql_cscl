@@ -94,8 +94,7 @@ if (!empty($_SESSION['sUserLogin']) && !$isCtChiSoApi &&
 		require_once __DIR__ . '/web_src/sso/SsoSession.php';
 		\App\SSO\SsoSession::refresh(new \App\SSO\SsoClient($ssoConfig));
 	} catch (Throwable $exception) {
-		error_log('QL CSCL SSO refresh failed: ' . get_class($exception)
-			. ' [' . $exception->getCode() . '] ' . $exception->getMessage());
+		error_log('QL CSCL SSO refresh failed: ' . get_class($exception));
 		\App\SSO\SsoSession::clear();
 		ob_end_clean();
 		http_response_code($exception instanceof DomainException ? 403 : 503);

@@ -47,7 +47,7 @@ class chisochatluongAction
 		$this->request->setAttribute("listKhoaPhong", $this->ChiSoPeer->getListKhoaPhongByKhoi());
 		$this->request->setAttribute(
 			"currentKhoaPhongId",
-			$this->ChiSoPeer->getKhoaPhongIdByUserId(isset($_SESSION["sUserID"]) ? $_SESSION["sUserID"] : 0)
+			(int)($_SESSION['MaKhoaPhong'] ?? 0)
 		);
 		$this->request->setModel("www/chisochatluong/index.php");
 		return true;
@@ -63,8 +63,7 @@ class chisochatluongAction
 			"chisochatluong.duyet"
 		);
 
-		$idKhoaPhong = $this->ChiSoPeer
-			->getKhoaPhongIdByUserId($userId);
+		$idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
 
 		$data['data'] = $this->ChiSoPeer->getList(
 			$coQuyenDuyet,
@@ -154,7 +153,7 @@ class chisochatluongAction
 	{
 		$userId = isset($_SESSION['sUserID']) ? (int) $_SESSION['sUserID'] : 0;
 		$coQuyenDuyet = $this->request->checkRole('chisochatluong.duyet');
-		$idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($userId);
+		$idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
 		$danhSach = $this->ChiSoPeer->getList($coQuyenDuyet, $idKhoaPhong, $userId);
 
 		foreach ($danhSach as $chiSo) {
@@ -406,8 +405,8 @@ class chisochatluongAction
 			: (isset($_SESSION["sUserID"]) ? $_SESSION["sUserID"] : "");
 		// Khoa/phong chinh luon la khoa/phong mac dinh cua nguoi tao.
 		// Danh sach cac phong duoc chon duoc luu rieng trong cot `phong` dang JSON.
-		$idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($nguoigui);
-		if ($idKhoaPhong <= 0) {
+		$idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
+		if (!$this->ChiSoPeer->isKhoaPhongIdValid($idKhoaPhong)) {
 			$this->lastErrorMessage = "Nguoi dung chua duoc gan khoa/phong mac dinh";
 			return $this->request->json_response(json_encode(array(
 				"success" => false,

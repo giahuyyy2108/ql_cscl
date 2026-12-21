@@ -44,7 +44,7 @@ class NhapLieuAction
     public function getData()
     {
         $userId = isset($_SESSION["sUserID"]) ? (int) $_SESSION["sUserID"] : 0;
-        $idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($userId);
+        $idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
         $items = $this->ChiSoPeer->getListDaDuyetByKhoa($idKhoaPhong);
         $daNhap = 0;
 
@@ -80,7 +80,7 @@ class NhapLieuAction
     {
         $maChiSo = (int) $this->request->getParameter('ma_chi_so');
         $userId = isset($_SESSION['sUserID']) ? (int) $_SESSION['sUserID'] : 0;
-        $idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($userId);
+        $idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
         $cauHinh = $this->CtChiSoPeer->getCauHinhNhap($maChiSo, $idKhoaPhong);
         $kyHienTai = $this->tinhKyHienTai($cauHinh);
 
@@ -107,7 +107,7 @@ class NhapLieuAction
     {
         $maChiSo = (int) $this->request->getParameter('ma_chi_so');
         $userId = isset($_SESSION['sUserID']) ? (int) $_SESSION['sUserID'] : 0;
-        $idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($userId);
+        $idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
         $cauHinh = $this->CtChiSoPeer->getCauHinhNhap($maChiSo, $idKhoaPhong);
 
         if ($userId <= 0 || $idKhoaPhong <= 0 || $maChiSo <= 0 || !$cauHinh) {
@@ -310,7 +310,7 @@ class NhapLieuAction
         $duLieuGui = $this->request->getParameter('du_lieu', true);
         $duLieuGui = is_string($duLieuGui) ? json_decode($duLieuGui, true) : $duLieuGui;
         $userId = isset($_SESSION['sUserID']) ? (int) $_SESSION['sUserID'] : 0;
-        $idKhoaPhong = $this->ChiSoPeer->getKhoaPhongIdByUserId($userId);
+        $idKhoaPhong = (int)($_SESSION['MaKhoaPhong'] ?? 0);
         $cauHinh = $this->CtChiSoPeer->getCauHinhNhap($maChiSo, $idKhoaPhong);
         $kyHienTai = $this->tinhKyHienTai($cauHinh);
 
